@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevNest Studio Funding Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ----------------------------
+           1. CSS VARIABLES & THEME
+           ---------------------------- */
+        :root {
+            /* Cosmic Palette */
+            --bg-dark: #0F172A;
+            --bg-purple: #312E81;
+            --bg-black: #020617;
+            
+            /* Accents */
+            --accent-fire: #F97316;  /* Nebula Orange */
+            --accent-green: #10B981; /* Success */
+            --accent-blue: #3B82F6;  /* Tech Blue */
+            
+            /* Typography */
+            --text-white: #ffffff;
+            --text-gray: #cbd5e1; 
+            
+            /* Glassmorphism Tokens */
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-blur: blur(16px);
+            
+            /* Layout */
+            --sidebar-width: 260px;
+            --radius-lg: 16px;
+            --radius-md: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-gray);
+            background-color: var(--bg-black);
+            background-image: 
+                radial-gradient(circle at 15% 20%, var(--bg-purple) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, var(--bg-dark) 0%, transparent 40%),
+                linear-gradient(180deg, var(--bg-dark) 0%, #000000 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4 { color: var(--text-white); font-weight: 700; }
+        .hidden { display: none !important; }
+
+        /* ----------------------------
+           2. LAYOUT (Desktop First)
+           ---------------------------- */
+        .app-layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar Desktop */
+        .sidebar {
+            width: var(--sidebar-width);
+            position: fixed;
+            height: 100vh;
+            left: 0; top: 0;
+            display: flex; flex-direction: column;
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-right: 1px solid var(--glass-border);
+            z-index: 50;
+            padding: 2rem 1.5rem;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 2.5rem;
+            width: 100%;
+            transition: margin-left 0.3s ease;
+        }
+
+        /* Hamburger Menu (Mobile Only) */
+        #mobile-menu-btn {
+            display: none; /* Hidden on desktop */
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: var(--accent-fire);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Mobile Overlay for clicking outside */
+        #mobile-overlay {
+            display: none;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(2px);
+            z-index: 40;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #mobile-overlay.active { display: block; opacity: 1; }
+
+        /* ----------------------------
+           3. NAVIGATION & ICONS
+           ---------------------------- */
+        .logo {
+            font-size: 1.5rem; color: var(--text-white); margin-bottom: 3rem;
+            display: flex; align-items: center; gap: 0.75rem; font-weight: 700; white-space: nowrap;
+        }
+        .logo span { color: var(--accent-fire); }
+
+        .nav-list { 
+            list-style: none; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 0.75rem; 
+            flex: 1; 
+        }
+
+        .nav-item a {
+            text-decoration: none; color: var(--text-gray);
+            display: flex; align-items: center; gap: 12px;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md); transition: all 0.3s ease;
+            font-weight: 500; cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .nav-icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; opacity: 0.8; }
+
+        .nav-item:last-child { margin-top: auto; }
+
+        .nav-item a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-white);
+            border: 1px solid var(--glass-border);
+        }
+        .nav-item a:hover .nav-icon { opacity: 1; }
+
+        .nav-item a.active {
+            background: linear-gradient(90deg, rgba(249, 115, 22, 0.15) 0%, transparent 100%);
+            border: 1px solid rgba(249, 115, 22, 0.3);
+            color: var(--accent-fire);
+        }
+        .nav-item a.active .nav-icon { stroke: var(--accent-fire); opacity: 1; }
+
+        /* ----------------------------
+           4. EXECUTIVE HUD (Header)
+           ---------------------------- */
+        .hud-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 2rem; padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .welcome-text { font-size: 2rem; letter-spacing: -0.5px; margin: 0; line-height: 1.2; }
+        .welcome-sub { margin-top: 0.5rem; opacity: 0.7; font-size: 0.9rem; }
+
+        .pipeline-badge {
+            display: flex; flex-direction: column; align-items: flex-end;
+            padding: 1rem 1.5rem;
+            background: rgba(249, 115, 22, 0.05);
+            border: 1px solid var(--accent-fire);
+            box-shadow: 0 0 25px rgba(249, 115, 22, 0.1);
+            border-radius: var(--radius-lg);
+            min-width: 200px;
+        }
+        .pipeline-label { text-transform: uppercase; font-size: 0.7rem; font-weight: 700; color: var(--accent-fire); letter-spacing: 1px; }
+        .pipeline-value { font-size: 1.75rem; font-weight: 700; color: var(--text-white); font-family: monospace; margin-top: 0.25rem; }
+
+        /* ----------------------------
+           5. SEARCH & INPUTS
+           ---------------------------- */
+        .search-container { margin-bottom: 2rem; position: relative; max-width: 400px; }
+        .search-input {
+            width: 100%; padding: 1rem 1rem 1rem 3rem;
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md); color: var(--text-white);
+            font-family: inherit; font-size: 0.95rem; transition: all 0.3s;
+        }
+        .search-input:focus { outline: none; border-color: var(--accent-fire); box-shadow: 0 0 15px rgba(249, 115, 22, 0.2); }
+        
+        .search-icon-overlay {
+            position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+            width: 18px; height: 18px; stroke: var(--text-gray); fill: none; stroke-width: 2; pointer-events: none;
+        }
+
+        /* ----------------------------
+           6. RESPONSIVE MOBILE DESIGN (UPDATED)
+           ---------------------------- */
+        @media screen and (max-width: 768px) {
+            /* Show Hamburger */
+            #mobile-menu-btn { display: flex; }
+
+            /* Reset Main Layout */
+            .app-layout { flex-direction: column; }
+            .main-content { 
+                margin-left: 0; 
+                padding: 5rem 1rem 1.5rem 1rem; /* Top padding accounts for header/hamburger space */
+            }
+
+            /* Sidebar Slide-in Logic */
+            .sidebar {
+                transform: translateX(-100%); /* Hidden by default */
+                width: 280px;
+                background: rgba(15, 23, 42, 0.95); /* Solid background for legibility */
+                box-shadow: 10px 0 50px rgba(0,0,0,0.5);
+                height: 100vh;
+                position: fixed;
+                z-index: 1000;
+            }
+
+            /* Active State triggered by JS */
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            /* HUD Adjustments */
+            .hud-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; padding-top: 0; }
+            .welcome-text { font-size: 1.5rem; margin-top: 0.5rem; }
+            .pipeline-badge { width: 100%; align-items: flex-start; }
+
+            /* Grid Adjustments */
+            .funding-grid { grid-template-columns: 1fr; }
+            .search-container { max-width: 100%; }
+        }
+
+        /* ----------------------------
+           7. SHARED UI COMPONENTS
+           ---------------------------- */
+        .view-section { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card {
+            position: relative; padding: 1.5rem; border-radius: var(--radius-lg);
+            background: var(--glass-bg); backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            transition: all 0.3s ease; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        
+        .interactive-card { cursor: pointer; height: 100%; }
+        .interactive-card:hover {
+            transform: translateY(-5px); border-color: rgba(249, 115, 22, 0.4);
+            box-shadow: 0 15px 35px -10px rgba(249, 115, 22, 0.15);
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem; border-radius: 50px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--text-white);
+            border: 1px solid var(--glass-border); white-space: nowrap;
+            background: rgba(255, 255, 255, 0.05); display: inline-block;
+        }
+        .status-not-started { color: var(--text-gray); border-color: var(--text-gray); }
+        .status-in-progress { color: var(--accent-blue); border-color: var(--accent-blue); background: rgba(59, 130, 246, 0.1); }
+        .status-submitted { color: var(--accent-green); border-color: var(--accent-green); background: rgba(16, 185, 129, 0.1); }
+        .status-planning { color: #eab308; border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
+        .status-contacted { color: #a855f7; border-color: #a855f7; background: rgba(168, 85, 247, 0.1); }
+
+        .amount-display {
+            font-size: 2rem; font-weight: 700; color: var(--accent-green);
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.2); margin: 0.5rem 0 1rem 0;
+            word-break: break-word;
+        }
+
+        .progress-section { margin-top: 0.5rem; }
+        .progress-label { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--text-gray); }
+        .progress-track { height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #F97316, #fdba74); border-radius: 10px; box-shadow: 0 0 10px rgba(249, 115, 22, 0.5); transition: width 0.4s ease; }
+
+        .btn-cta, .btn-sm, .btn-secondary {
+            border: none; padding: 0.75rem; border-radius: var(--radius-md);
+            font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif;
+            text-align: center; display: flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none;
+        }
+        .btn-cta { background: var(--accent-fire); color: white; width: 100%; }
+        .btn-cta:hover { filter: brightness(110%); box-shadow: 0 0 15px rgba(249, 115, 22, 0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; width: 100%; margin-top: 1rem; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-sm { padding: 0.4rem 1rem; font-size: 0.85rem; width: auto; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-white); display: inline-block; }
+        .btn-sm:hover { background: var(--accent-fire); border-color: var(--accent-fire); }
+
+        .funding-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+
+        .table-container {
+            background: var(--glass-bg); backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+            padding: 1.5rem; overflow-x: auto;
+        }
+        .matrix-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+        .matrix-table th { text-align: left; padding: 1.25rem 1rem; color: var(--text-gray); font-size: 0.85rem; text-transform: uppercase; border-bottom: 1px solid var(--glass-border); font-weight: 600; }
+        .matrix-table td { padding: 1.25rem 1rem; color: var(--text-white); border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.95rem; vertical-align: middle; }
+        .matrix-table tbody tr:hover { background-color: rgba(255,255,255,0.03); }
+        .amount-col { color: var(--accent-fire) !important; font-weight: 700; font-family: monospace; font-size: 1rem !important; }
+
+        .timeline-container { position: relative; max-width: 800px; margin: 0 auto; padding: 2rem 0; }
+        .timeline-container::after {
+            content: ''; position: absolute; width: 2px; 
+            background: linear-gradient(to bottom, var(--accent-fire), var(--accent-blue), transparent);
+            top: 0; bottom: 0; left: 50%; margin-left: -1px; box-shadow: 0 0 15px rgba(249, 115, 22, 0.3);
+        }
+        .timeline-item { padding: 10px 40px; position: relative; background-color: inherit; width: 50%; }
+        .left-container { left: 0; text-align: right; }
+        .right-container { left: 50%; }
+        .timeline-dot {
+            position: absolute; width: 16px; height: 16px; right: -8px; background: var(--bg-black);
+            border: 2px solid var(--accent-fire); top: 24px; border-radius: 50%; z-index: 1;
+            box-shadow: 0 0 10px var(--accent-fire); transition: all 0.3s ease;
+        }
+        .right-container .timeline-dot { left: -8px; }
+        .timeline-content {
+            padding: 1.5rem; background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg); backdrop-filter: var(--glass-blur); position: relative; 
+            transition: transform 0.3s ease; cursor: pointer;
+        }
+        .timeline-item:hover .timeline-content { transform: scale(1.02); border-color: var(--accent-fire); }
+        .timeline-date { color: var(--accent-fire); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+        .timeline-title { color: var(--text-white); font-size: 1.1rem; font-weight: 600; }
+
+        .form-group { margin-top: 1rem; }
+        .form-label { display: block; font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem; }
+        select, input[type="range"] {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+            color: white; padding: 0.75rem; border-radius: var(--radius-md); width: 100%;
+            outline: none; font-family: inherit;
+        }
+        select option { background: var(--bg-dark); }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); z-index: 100;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(255, 255, 255, 0.15); width: 90%; max-width: 500px; padding: 2.5rem;
+            border-radius: var(--radius-lg); position: relative; box-shadow: 0 0 50px rgba(249, 115, 22, 0.1);
+            transform: scale(0.95); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-close {
+            position: absolute; top: 1rem; right: 1rem; background: transparent; border: none;
+            color: var(--text-gray); font-size: 1.5rem; cursor: pointer; transition: color 0.2s;
+        }
+        .modal-close:hover { color: var(--text-white); }
+        .modal-details { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+        .modal-docs ul { list-style: none; margin-top: 0.5rem; }
+        .modal-docs li { color: var(--text-gray); font-size: 0.9rem; padding-left: 1rem; position: relative; margin-bottom: 0.25rem;}
+        .modal-docs li::before { content: '•'; position: absolute; left: 0; color: var(--accent-fire); }
+        .edit-section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--glass-border); }
+        .detail-row { display: flex; justify-content: space-between; font-size: 0.875rem; }
+        .detail-value { color: var(--text-white); font-weight: 600; }
+
+        /* Mobile Overlay Tweaks */
+        @media screen and (max-width: 768px) {
+            .timeline-container::after { left: 31px; }
+            .timeline-item { width: 100%; padding-left: 70px; padding-right: 25px; }
+            .left-container { text-align: left; }
+            .right-container { left: 0; }
+            .timeline-dot { left: 23px !important; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- MOBILE MENU TOGGLE -->
+    <button id="mobile-menu-btn">☰</button>
+    <div id="mobile-overlay"></div>
+
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 17L12 22L22 17" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 12L12 17L22 12" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                DevNest <span>Studio</span>
+            </div>
+
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a onclick="switchView('dashboard')" id="nav-dashboard" class="active">
+                        <svg class="nav-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a onclick="switchView('matrix')" id="nav-matrix">
+                        <svg class="nav-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12h18M3 6h18M3 18h18"></path>
+                        </svg>
+                        Funding Matrix
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a onclick="switchView('calendar')" id="nav-calendar">
+                        <svg class="nav-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Calendar
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a onclick="switchView('settings')" id="nav-settings">
+                        <svg class="nav-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        Settings
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <div class="hud-header">
+                <div>
+                    <h1 class="welcome-text" id="welcome-msg">Good Morning, DevNest Studio</h1>
+                    <p class="welcome-sub">Real-time tracking of available grants, loans, and venture opportunities.</p>
+                </div>
+                <div class="pipeline-badge">
+                    <span class="pipeline-label">Total Pipeline</span>
+                    <span class="pipeline-value" id="total-pipeline-display">$0.00</span>
+                </div>
+            </div>
+
+            <div class="search-container" id="search-container">
+                <svg class="search-icon-overlay" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="global-search" class="search-input" placeholder="Search funding programs...">
+            </div>
+
+            <section id="dashboard-view" class="view-section">
+                <div id="grid-container" class="funding-grid"></div>
+            </section>
+
+            <section id="matrix-view" class="view-section hidden">
+                <div class="table-container">
+                    <table class="matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Program Name</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                <th>Readiness</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrix-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="calendar-view" class="view-section hidden">
+                <div style="text-align: center; margin-bottom: 3rem;">
+                    <a href="https://calendar.google.com/calendar/u/1?cid=OGM2ZDNiZmMwMmZiNDYzZDU0NjhjMTMwMmZhNzFlOTE1MmU5NGU5ZTE5MzgyZjQ1ZTMzNWNmYjFiYTUxYTUwYUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" 
+                       target="_blank" 
+                       class="btn-cta" 
+                       style="display: inline-flex; width: auto; padding: 0.75rem 2rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M23 4v6h-6"></path>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        Sync Calendar
+                    </a>
+                </div>
+                <div id="timeline-container" class="timeline-container"></div>
+            </section>
+
+            <section id="settings-view" class="view-section hidden">
+                <div class="funding-grid">
+                    <div class="glass-card">
+                        <h3 class="card-title">Data Management</h3>
+                        <p class="detail-label" style="margin-bottom:1rem;">Control local session data.</p>
+                        <button class="btn-secondary" onclick="resetData()" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3);">Reset All Data</button>
+                    </div>
+                    <div class="glass-card">
+                        <h3 class="card-title">Export Reports</h3>
+                        <p class="detail-label" style="margin-bottom:1rem;">Download current application data.</p>
+                        <button class="btn-cta" onclick="downloadCSV()" style="background: var(--accent-blue);">Download CSV</button>
+                    </div>
+                    <div class="glass-card">
+                        <h3 class="card-title">Integrations</h3>
+                        <p class="detail-label" style="margin-bottom:1rem;">External Tools.</p>
+                        <div class="detail-row" style="align-items:center; margin-top:1rem; justify-content: flex-start; gap: 1rem;">
+                            <span>Google Calendar Sync</span>
+                        </div>
+                        <a href="https://calendar.google.com/calendar/u/1?cid=OGM2ZDNiZmMwMmZiNDYzZDU0NjhjMTMwMmZhNzFlOTE1MmU5NGU5ZTE5MzgyZjQ1ZTMzNWNmYjFiYTUxYTUwYUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" class="btn-secondary" style="margin-top: 1rem; display: flex; justify-content: center; gap:0.5rem;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                            Connect
+                        </a>
+                    </div>
+                    <div class="glass-card">
+                        <h3 class="card-title">System Status</h3>
+                        <p class="detail-label" style="margin-bottom:1rem;">Platform Diagnostics.</p>
+                        <div class="detail-row" style="align-items:center; margin-top:1rem;">
+                            <span>Cosmic Engine</span>
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border-color: var(--accent-green);">Online</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button id="modal-close-btn" class="modal-close">&times;</button>
+            <div class="card-header" style="margin-bottom: 1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem;">
+                    <h2 id="m-title" style="font-size:1.4rem; line-height:1.3; padding-right:1rem;">Program Name</h2>
+                    <span id="m-type" class="badge">Type</span>
+                </div>
+            </div>
+            <div id="m-amount" class="amount-display">$0.00</div>
+            <div class="modal-details">
+                <div class="detail-row">
+                    <span class="detail-label">Application Deadline</span>
+                    <span id="m-deadline" class="detail-value" style="color: var(--accent-fire)">Deadline</span>
+                </div>
+                <div class="modal-docs">
+                    <h4 style="margin-bottom:0.5rem; font-size:0.9rem;">Required Documentation</h4>
+                    <ul id="m-docs-list"></ul>
+                </div>
+                <a id="m-visit-btn" href="#" target="_blank" class="btn-cta">Visit Official Website</a>
+                <div class="edit-section">
+                    <h4 style="margin-bottom:1rem;">Update Application Status</h4>
+                    <div class="form-group">
+                        <label class="form-label">Current Status</label>
+                        <select id="m-status-input">
+                            <option value="Not Started">Not Started</option>
+                            <option value="Planning">Planning</option>
+                            <option value="Contacted">Contacted</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Submitted">Submitted</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="detail-row">
+                            <label class="form-label">Readiness Progress</label>
+                            <span id="m-readiness-val" style="color:var(--accent-fire); font-weight:bold;">0%</span>
+                        </div>
+                        <input type="range" id="m-readiness-input" min="0" max="100">
+                    </div>
+                    <button class="btn-secondary" onclick="saveChanges()" style="background:var(--accent-green); color: white; font-weight:bold; border:none;">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --------------------------------------
+        // 1. DATA & STATE
+        // --------------------------------------
+        const defaultFundingData = [
+            { id: 1, name: "Futurpreneur Start-up Program", type: "Loan", amount: "$60,000", deadline: "OPEN", readiness: 25, status: "In Progress", url: "https://futurpreneur.ca/en/eligibility/", docs: "Business Plan, Cash Flow Forecast, Credit Check" },
+            { id: 2, name: "Canada Digital Adoption (CDAP)", type: "Grant", amount: "$2,400", deadline: "Rolling Intake", readiness: 85, status: "Submitted", url: "https://www.canada-cdap.ca/business-grant-canada/", docs: "Proof of Business Registration, GST Number" },
+            { id: 3, name: "Innovate BC - Tech Co-op Grant", type: "Subsidy", amount: "$2,700", deadline: "Mar 15, 2026", readiness: 10, status: "Not Started", url: "https://www.innovatebc.ca/programs/isi/", docs: "Job Description, Company Profile" },
+            { id: 4, name: "SR&ED Tax Incentive", type: "Tax Credit", amount: "35% Refund", deadline: "Apr 30, 2026", readiness: 0, status: "Not Started", url: "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html", docs: "Technical Project Descriptions, T661 Form" },
+            { id: 5, name: "Digital Skills for Youth (DS4Y)", type: "Subsidy", amount: "$15,000", deadline: "May 01, 2026", readiness: 0, status: "Not Started", url: "https://www.innovatebc.ca/programs/", docs: "Internship Training Plan, Incorporation Certificate" },
+            { id: 6, name: "Innovate BC - Ignite", type: "Grant", amount: "$300,000", deadline: "Spring 2026", readiness: 5, status: "Planning", url: "https://www.innovatebc.ca/programs/ignite", docs: "R&D Commercialization Plan, Industry Partner Letters" },
+            { id: 7, name: "WorkBC Wage Subsidy", type: "Subsidy", amount: "50% Wage", deadline: "OPEN", readiness: 40, status: "In Progress", url: "https://www.workbc.ca/access-employer-resources/wage-subsidy-program", docs: "CRA Payroll Account Number, Job Description" },
+            { id: 8, name: "Vancity Small Business Loan", type: "Loan", amount: "$75,000", deadline: "Ongoing", readiness: 0, status: "Not Started", url: "https://www.vancity.com/business/financing/", docs: "Balance Sheet, Income Statement, Business Plan" },
+            { id: 9, name: "NRC IRAP", type: "Project Grant", amount: "Varies", deadline: "Consultation", readiness: 15, status: "Contacted", url: "https://nrc.canada.ca/en/support-technology-innovation/financial-support-technology-innovation-through-nrc-irap", docs: "Project Proposal, Technical Roadmap, Financials" },
+            { id: 10, name: "Canada Small Business Financing", type: "Loan Guarantee", amount: "$1.15M", deadline: "Bank Driven", readiness: 0, status: "Not Started", url: "https://ised-isde.canada.ca/site/canada-small-business-financing-program/en", docs: "Proof of eligible asset purchase (equipment/software)" }
+        ];
+
+        let fundingData = JSON.parse(JSON.stringify(defaultFundingData));
+        let currentEditingId = null;
+
+        // --------------------------------------
+        // 2. LOGIC: MOBILE MENU
+        // --------------------------------------
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+
+        function toggleMobileMenu() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+        overlay.addEventListener('click', toggleMobileMenu);
+
+        // Close sidebar when a link is clicked
+        const navLinks = document.querySelectorAll('.nav-item a');
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    toggleMobileMenu();
+                }
+            });
+        });
+
+        // --------------------------------------
+        // 3. LOGIC: HUD
+        // --------------------------------------
+        function updatePipelineBadge() {
+            let total = 0;
+            fundingData.forEach(item => {
+                const valStr = item.amount;
+                if(valStr.includes('%') || valStr.includes('Varies') || valStr.includes('Wage')) return;
+                let multiplier = 1;
+                if(valStr.includes('M')) multiplier = 1000000;
+                let clean = valStr.replace(/[^0-9.]/g, '');
+                let num = parseFloat(clean);
+                if(!isNaN(num)) total += num * multiplier;
+            });
+            const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
+            document.getElementById('total-pipeline-display').textContent = formatter.format(total);
+        }
+
+        function updateWelcomeMessage() {
+            const hour = new Date().getHours();
+            const el = document.getElementById('welcome-msg');
+            let greeting = "Good Evening";
+            if(hour < 12) greeting = "Good Morning";
+            else if(hour < 18) greeting = "Good Afternoon";
+            el.textContent = `${greeting}, DevNest Studio`;
+        }
+
+        // --------------------------------------
+        // 4. RENDERERS
+        // --------------------------------------
+        function getStatusClass(status) {
+            const map = { 'Not Started': 'status-not-started', 'In Progress': 'status-in-progress', 'Submitted': 'status-submitted', 'Planning': 'status-planning', 'Contacted': 'status-contacted' };
+            return map[status] || 'status-not-started';
+        }
+
+        function renderCards(data = fundingData) {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = '';
+            data.forEach((item) => {
+                const statusClass = getStatusClass(item.status);
+                const cardHTML = `
+                    <article class="glass-card interactive-card" onclick="openModal(${item.id})">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
+                            <h3 class="card-title" style="font-size: 1rem; line-height: 1.3; margin: 0; padding-right: 10px;">${item.name}</h3>
+                            <span class="badge" style="margin:0;">${item.type}</span>
+                        </div>
+                        <div class="amount-display">${item.amount}</div>
+                        <div style="margin-bottom: 1.5rem;"><span class="badge ${statusClass}" style="margin:0;">${item.status}</span></div>
+                        <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.05);">
+                            <div class="progress-section">
+                                <div class="progress-label"><span>Readiness</span><span>${item.readiness}%</span></div>
+                                <div class="progress-track"><div class="progress-fill" style="width: ${item.readiness}%;"></div></div>
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-gray); margin-top: 0.75rem; display:flex; justify-content:space-between;">
+                                <span>Deadline:</span><span style="color: var(--text-white); font-weight: 600;">${item.deadline}</span>
+                            </div>
+                        </div>
+                    </article>`;
+                container.insertAdjacentHTML('beforeend', cardHTML);
+            });
+        }
+
+        function renderMatrixTable(data = fundingData) {
+            const tbody = document.getElementById('matrix-tbody');
+            tbody.innerHTML = '';
+            data.forEach((item) => {
+                const statusClass = getStatusClass(item.status);
+                const rowHTML = `<tr><td><strong>${item.name}</strong></td><td><span class="badge" style="margin:0">${item.type}</span></td><td class="amount-col">${item.amount}</td><td>${item.deadline}</td><td><span class="badge ${statusClass}" style="margin:0; border:none;">${item.status}</span></td><td><div class="progress-track" style="width: 80px; display: inline-block; vertical-align: middle; margin-right: 10px;"><div class="progress-fill" style="width: ${item.readiness}%;"></div></div><span style="font-size:0.85rem">${item.readiness}%</span></td><td><button class="btn-sm" onclick="openModal(${item.id})">Edit</button></td></tr>`;
+                tbody.insertAdjacentHTML('beforeend', rowHTML);
+            });
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+            fundingData.forEach((item, index) => {
+                const sideClass = index % 2 === 0 ? 'left-container' : 'right-container';
+                let dotColor = 'var(--accent-fire)';
+                if (item.status === 'Submitted') dotColor = 'var(--accent-green)';
+                if (item.status === 'In Progress') dotColor = 'var(--accent-blue)';
+                const timelineHTML = `<div class="timeline-item ${sideClass}"><div class="timeline-dot" style="border-color:${dotColor}; box-shadow:0 0 10px ${dotColor};"></div><div class="timeline-content" onclick="openModal(${item.id})"><div class="timeline-date">${item.deadline}</div><div class="timeline-title">${item.name}</div><div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 5px;">${item.type} • <span style="color:${dotColor}">${item.status}</span></div></div></div>`;
+                container.insertAdjacentHTML('beforeend', timelineHTML);
+            });
+        }
+
+        // --------------------------------------
+        // 5. APP LOGIC
+        // --------------------------------------
+        document.getElementById('global-search').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = fundingData.filter(item => item.name.toLowerCase().includes(term));
+            renderCards(filtered);
+            renderMatrixTable(filtered);
+        });
+
+        function switchView(viewName) {
+            const views = ['dashboard', 'matrix', 'calendar', 'settings'];
+            const searchContainer = document.getElementById('search-container');
+            if(viewName === 'dashboard' || viewName === 'matrix') searchContainer.classList.remove('hidden');
+            else searchContainer.classList.add('hidden');
+
+            views.forEach(v => {
+                document.getElementById(`${v}-view`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('active');
+            });
+            document.getElementById(`${viewName}-view`).classList.remove('hidden');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+        }
+
+        const modal = document.getElementById('detail-modal');
+        const mReadinessInput = document.getElementById('m-readiness-input');
+        const mReadinessVal = document.getElementById('m-readiness-val');
+
+        mReadinessInput.addEventListener('input', (e) => { mReadinessVal.textContent = e.target.value + '%'; });
+
+        window.openModal = function(id) {
+            currentEditingId = id;
+            const item = fundingData.find(d => d.id === id);
+            if (!item) return;
+            document.getElementById('m-title').textContent = item.name;
+            document.getElementById('m-type').textContent = item.type;
+            document.getElementById('m-amount').textContent = item.amount;
+            document.getElementById('m-deadline').textContent = item.deadline;
+            const docsList = document.getElementById('m-docs-list');
+            docsList.innerHTML = '';
+            item.docs.split(', ').forEach(doc => {
+                const li = document.createElement('li');
+                li.textContent = doc;
+                docsList.appendChild(li);
+            });
+            document.getElementById('m-visit-btn').href = item.url;
+            document.getElementById('m-status-input').value = item.status;
+            mReadinessInput.value = item.readiness;
+            mReadinessVal.textContent = item.readiness + '%';
+            modal.classList.add('active');
+        };
+
+        window.saveChanges = function() {
+            if (currentEditingId !== null) {
+                const idx = fundingData.findIndex(d => d.id === currentEditingId);
+                if (idx > -1) {
+                    fundingData[idx].status = document.getElementById('m-status-input').value;
+                    fundingData[idx].readiness = parseInt(mReadinessInput.value);
+                    renderCards(); renderMatrixTable(); renderCalendar(); closeModal();
+                }
+            }
+        };
+
+        function closeModal() { modal.classList.remove('active'); }
+        document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        window.resetData = function() {
+            if(confirm("Reset all funding data?")) {
+                fundingData = JSON.parse(JSON.stringify(defaultFundingData));
+                renderCards(); renderMatrixTable(); renderCalendar(); updatePipelineBadge();
+            }
+        };
+
+        window.downloadCSV = function() {
+            const headers = "ID,Name,Type,Amount,Deadline,Status,Readiness\n";
+            const rows = fundingData.map(d => `${d.id},"${d.name}",${d.type},"${d.amount}","${d.deadline}",${d.status},${d.readiness}`).join("\n");
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI("data:text/csv;charset=utf-8," + headers + rows));
+            link.setAttribute("download", "DevNest_Funding_Report.csv");
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        };
+
+        // Init
+        renderCards(); renderMatrixTable(); renderCalendar(); updatePipelineBadge(); updateWelcomeMessage();
+
+    </script>
+</body>
+</html>
